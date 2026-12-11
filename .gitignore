@@ -1,0 +1,11 @@
+# Per-machine data: ROM dumps, edited images, payloads, registry backups, logs, state
+data/
+config.json
+*.rom
+*.bin
+*.reg
+*.log
+# Downloaded loader binary (setup.ps1)
+vendor/bin/
+__pycache__/
+*.pyc

@@ -95,10 +95,6 @@ class App:
         self.presets.pack(fill="x", padx=10)
         self.v_preview = tk.StringVar()
         ttk.Label(tg, textvariable=self.v_preview, font=("Segoe UI", 10, "bold")).pack(anchor="w", padx=10, pady=2)
-        self.v_note = tk.StringVar()
-        note = ttk.Label(tg, textvariable=self.v_note, justify="left", foreground="#555555")
-        note.pack(anchor="w", fill="x", padx=10, pady=(0, 4))
-        _autowrap(note)
         self.v_ack = tk.BooleanVar()
         self.chk_ack = ttk.Checkbutton(tg, variable=self.v_ack, command=self._update_buttons)
 
@@ -233,12 +229,7 @@ class App:
                 if v <= hi:
                     ttk.Button(self.presets, text=label, width=8,
                                command=lambda v=v: self._set_target(v)).pack(side="left", padx=(0, 4))
-        tested = self._tested()
-        if self.gpu and tested:
-            self.v_note.set(t("tested_note", name=core.TESTED_PCI_IDS[self.gpu["pci_id"]]))
-        else:
-            self.v_note.set("")
-        if self.gpu and not tested:
+        if self.gpu and not self._tested():
             self.chk_ack.configure(text=t("untested", pci=self.gpu.get("pci_id")))
             self.chk_ack.pack(anchor="w", padx=10, pady=(0, 6))
         else:

@@ -253,13 +253,11 @@ def evaluate(gpu: dict, verify: dict, state: dict, boot_time: float) -> tuple[st
 
 # ---------------------------------------------------------------- write operations (Administrator)
 
-def _gpu_checks(gpu: dict, stock: dict, ack_untested: bool) -> None:
+def _gpu_checks(gpu: dict, ack_untested: bool) -> None:
     if not gpu.get("driver_supported"):
         raise TunerError(f"vbios-loader does not support driver {gpu.get('nvidia_driver_version')}")
     if gpu.get("family") != FAMILY:
         raise TunerError(f"GPU family {gpu.get('family')!r} is not supported")
-    if gpu.get("pci_id") != stock["pci_device"]:
-        raise TunerError(f"stock ROM is for {stock['pci_device']}, GPU is {gpu.get('pci_id')}")
     if not is_tested(gpu.get("pci_id")) and not ack_untested:
         raise TunerError(f"{gpu.get('pci_id')} is untested; acknowledge the risk to continue")
 
@@ -273,7 +271,7 @@ def apply_target(tools: Tools, index: int, target: float, running_vbios: str | N
         raise TunerError("data/stock.rom changed since import; import it again")
     check_target(stock, target, tools.cfg)
     gpu = tools.gpu(index)
-    _gpu_checks(gpu, stock, ack_untested)
+    _gpu_checks(gpu, ack_untested)
     if not running_vbios:
         raise TunerError("cannot read the running VBIOS version through NVML")
     problems = check_rom_matches_gpu(stock | {"missing_fields": []}, gpu, running_vbios)

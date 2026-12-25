@@ -357,15 +357,8 @@ class App:
 
 
 def main():
-    try:
-        import ctypes
-        ctypes.windll.shcore.SetProcessDpiAwareness(1)
-    except (AttributeError, OSError):
-        pass
+    import ctypes
+    ctypes.windll.shcore.SetProcessDpiAwareness(1)
     root = tk.Tk()
-    try:
-        ttk.Style(root).theme_use("vista")
-    except tk.TclError:
-        pass
     App(root)
     root.mainloop()

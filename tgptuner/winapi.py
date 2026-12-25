@@ -32,10 +32,7 @@ class _SEI(ctypes.Structure):
 
 
 def is_admin() -> bool:
-    try:
-        return bool(_sh32.IsUserAnAdmin())
-    except OSError:
-        return False
+    return bool(_sh32.IsUserAnAdmin())
 
 
 class Process:
@@ -93,8 +90,5 @@ def restart_windows() -> None:
 
 
 def ui_language() -> str:
-    try:
-        lang = _k32.GetUserDefaultUILanguage()
-    except OSError:
-        return "en"
+    lang = _k32.GetUserDefaultUILanguage()
     return "zh-TW" if lang & 0x3FF == 0x04 else "en"

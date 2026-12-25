@@ -272,8 +272,6 @@ def apply_target(tools: Tools, index: int, target: float, running_vbios: str | N
     if sha256_file(STOCK_ROM) != stock["sha256"]:
         raise TunerError("data/stock.rom changed since import; import it again")
     check_target(stock, target, tools.cfg)
-    if float(target).is_integer():
-        target = int(target)
     gpu = tools.gpu(index)
     _gpu_checks(gpu, stock, ack_untested)
     if not running_vbios:

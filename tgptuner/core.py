@@ -31,10 +31,6 @@ FAMILY = "blackwell-gb20x"
 FIELDS = ("power_max_w", "power_default_w", "notebook_base_tgp_w")
 # PCI IDs this tool has been run on with a measured result. Anything else needs an explicit acknowledgement.
 TESTED_PCI_IDS = {"10de:2c18": "RTX 5090 Laptop GPU"}
-# vbios-loader v0.5.0 release asset (setup.ps1 checks the download against this, not against SHA256SUMS).
-LOADER_VERSION = "v0.5.0"
-LOADER_SHA256 = "10318cf1c8e27716cec1ab0422038d22a30bc57d3d4de1e7022614100cda4206"
-EDITOR_COMMIT = "703b1239c405f7759925b1d2ce4437ba9e1b39f5"  # nvidia-vbios-vix-editor v0.1.51
 REGISTRY_CLASS = r"HKLM\SYSTEM\CurrentControlSet\Control\Class"
 
 _NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0

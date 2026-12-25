@@ -209,10 +209,6 @@ def is_tested(pci_id: str | None) -> bool:
     return pci_id in TESTED_PCI_IDS
 
 
-def _fmt(v: float) -> str:
-    return f"{v:g}"
-
-
 # ---------------------------------------------------------------- state
 
 def load_state() -> dict:
@@ -238,7 +234,7 @@ def evaluate(gpu: dict, verify: dict, state: dict, boot_time: float) -> tuple[st
     action = state.get("action")
     after_boot = float(state.get("time", 0)) > boot_time
     ours = bool(stored) and stored.get("sha256") == state.get("override_sha256")
-    target = _fmt(float(state.get("target") or 0))
+    target = f"{float(state.get('target') or 0):g}"
     if not stored:
         if action == "unload" and after_boot:
             return "removal-pending", ""
@@ -287,13 +283,13 @@ def apply_target(tools: Tools, index: int, target: float, running_vbios: str | N
         raise TunerError("; ".join(problems))
 
     want = plan(stock["fields"], target)
-    log("Plan: " + ", ".join(f"{k} {_fmt(stock['fields'][k])} -> {_fmt(v)} W" for k, v in want.items()))
+    log("Plan: " + ", ".join(f"{k} {stock['fields'][k]:g} -> {v:g} W" for k, v in want.items()))
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
-    t = _fmt(target)
+    t = f"{target:g}"
     out, pay = BUILD_DIR / f"tgp{t}.rom", BUILD_DIR / f"tgp{t}-payload.bin"
     for f in (out, out.with_name(out.name + ".json"), pay, pay.with_name(pay.name + ".json")):
         f.unlink(missing_ok=True)
-    sets = [a for k, v in want.items() for a in ("--set", f"{k}={_fmt(v)}")]
+    sets = [a for k, v in want.items() for a in ("--set", f"{k}={v:g}")]
 
     log("Editor: dry run")
     dry = tools.editor_json("edit", str(STOCK_ROM), str(out), *sets, "--dry-run")
@@ -310,8 +306,8 @@ def apply_target(tools: Tools, index: int, target: float, running_vbios: str | N
     got = _field_map(tools.editor_json("fields", str(pay))["fields"])
     for k, v in want.items():
         if abs(float(got[k]["current"]) - v) > 0.001:
-            raise TunerError(f"payload reads back {k}={got[k]['current']} W, expected {_fmt(v)}")
-        log(f"  payload {k} = {_fmt(got[k]['current'])} W")
+            raise TunerError(f"payload reads back {k}={got[k]['current']} W, expected {v:g}")
+        log(f"  payload {k} = {got[k]['current']:g} W")
 
     rc, data, err = tools.loader_json("load", str(pay), "--gpu", str(index), "--dry-run")
     if rc or not isinstance(data, dict):

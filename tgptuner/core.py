@@ -111,10 +111,9 @@ class Tools:
         raise TunerError(f"GPU {index} not found by vbios-loader status")
 
     def verify(self, index: int) -> dict:
-        rc, data, err = self.loader_json("verify", "--gpu", str(index))
+        _, data, err = self.loader_json("verify", "--gpu", str(index))
         if not isinstance(data, dict):
-            return {"state": "unknown", "message": err[-400:], "rc": rc}
-        data["rc"] = rc
+            return {"state": "unknown", "message": err[-400:]}
         return data
 
 

@@ -31,10 +31,6 @@ FAMILY = "blackwell-gb20x"
 FIELDS = ("power_max_w", "power_default_w", "notebook_base_tgp_w")
 # PCI IDs this tool has been run on with a measured result. Anything else needs an explicit acknowledgement.
 TESTED_PCI_IDS = {"10de:2c18": "RTX 5090 Laptop GPU"}
-# vbios-loader v0.5.0 release asset (setup.ps1 checks the download against this, not against SHA256SUMS).
-LOADER_VERSION = "v0.5.0"
-LOADER_SHA256 = "10318cf1c8e27716cec1ab0422038d22a30bc57d3d4de1e7022614100cda4206"
-EDITOR_COMMIT = "703b1239c405f7759925b1d2ce4437ba9e1b39f5"  # nvidia-vbios-vix-editor v0.1.51
 REGISTRY_CLASS = r"HKLM\SYSTEM\CurrentControlSet\Control\Class"
 
 _NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
@@ -115,10 +111,9 @@ class Tools:
         raise TunerError(f"GPU {index} not found by vbios-loader status")
 
     def verify(self, index: int) -> dict:
-        rc, data, err = self.loader_json("verify", "--gpu", str(index))
+        _, data, err = self.loader_json("verify", "--gpu", str(index))
         if not isinstance(data, dict):
-            return {"state": "unknown", "message": err[-400:], "rc": rc}
-        data["rc"] = rc
+            return {"state": "unknown", "message": err[-400:]}
         return data
 
 
@@ -214,10 +209,6 @@ def is_tested(pci_id: str | None) -> bool:
     return pci_id in TESTED_PCI_IDS
 
 
-def _fmt(v: float) -> str:
-    return f"{v:g}"
-
-
 # ---------------------------------------------------------------- state
 
 def load_state() -> dict:
@@ -243,7 +234,7 @@ def evaluate(gpu: dict, verify: dict, state: dict, boot_time: float) -> tuple[st
     action = state.get("action")
     after_boot = float(state.get("time", 0)) > boot_time
     ours = bool(stored) and stored.get("sha256") == state.get("override_sha256")
-    target = _fmt(float(state.get("target") or 0))
+    target = f"{float(state.get('target') or 0):g}"
     if not stored:
         if action == "unload" and after_boot:
             return "removal-pending", ""
@@ -262,13 +253,11 @@ def evaluate(gpu: dict, verify: dict, state: dict, boot_time: float) -> tuple[st
 
 # ---------------------------------------------------------------- write operations (Administrator)
 
-def _gpu_checks(gpu: dict, stock: dict, ack_untested: bool) -> None:
+def _gpu_checks(gpu: dict, ack_untested: bool) -> None:
     if not gpu.get("driver_supported"):
         raise TunerError(f"vbios-loader does not support driver {gpu.get('nvidia_driver_version')}")
     if gpu.get("family") != FAMILY:
         raise TunerError(f"GPU family {gpu.get('family')!r} is not supported")
-    if gpu.get("pci_id") != stock["pci_device"]:
-        raise TunerError(f"stock ROM is for {stock['pci_device']}, GPU is {gpu.get('pci_id')}")
     if not is_tested(gpu.get("pci_id")) and not ack_untested:
         raise TunerError(f"{gpu.get('pci_id')} is untested; acknowledge the risk to continue")
 
@@ -281,10 +270,8 @@ def apply_target(tools: Tools, index: int, target: float, running_vbios: str | N
     if sha256_file(STOCK_ROM) != stock["sha256"]:
         raise TunerError("data/stock.rom changed since import; import it again")
     check_target(stock, target, tools.cfg)
-    if float(target).is_integer():
-        target = int(target)
     gpu = tools.gpu(index)
-    _gpu_checks(gpu, stock, ack_untested)
+    _gpu_checks(gpu, ack_untested)
     if not running_vbios:
         raise TunerError("cannot read the running VBIOS version through NVML")
     problems = check_rom_matches_gpu(stock | {"missing_fields": []}, gpu, running_vbios)
@@ -292,13 +279,13 @@ def apply_target(tools: Tools, index: int, target: float, running_vbios: str | N
         raise TunerError("; ".join(problems))
 
     want = plan(stock["fields"], target)
-    log("Plan: " + ", ".join(f"{k} {_fmt(stock['fields'][k])} -> {_fmt(v)} W" for k, v in want.items()))
+    log("Plan: " + ", ".join(f"{k} {stock['fields'][k]:g} -> {v:g} W" for k, v in want.items()))
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
-    t = _fmt(target)
+    t = f"{target:g}"
     out, pay = BUILD_DIR / f"tgp{t}.rom", BUILD_DIR / f"tgp{t}-payload.bin"
     for f in (out, out.with_name(out.name + ".json"), pay, pay.with_name(pay.name + ".json")):
         f.unlink(missing_ok=True)
-    sets = [a for k, v in want.items() for a in ("--set", f"{k}={_fmt(v)}")]
+    sets = [a for k, v in want.items() for a in ("--set", f"{k}={v:g}")]
 
     log("Editor: dry run")
     dry = tools.editor_json("edit", str(STOCK_ROM), str(out), *sets, "--dry-run")
@@ -315,8 +302,8 @@ def apply_target(tools: Tools, index: int, target: float, running_vbios: str | N
     got = _field_map(tools.editor_json("fields", str(pay))["fields"])
     for k, v in want.items():
         if abs(float(got[k]["current"]) - v) > 0.001:
-            raise TunerError(f"payload reads back {k}={got[k]['current']} W, expected {_fmt(v)}")
-        log(f"  payload {k} = {_fmt(got[k]['current'])} W")
+            raise TunerError(f"payload reads back {k}={got[k]['current']} W, expected {v:g}")
+        log(f"  payload {k} = {got[k]['current']:g} W")
 
     rc, data, err = tools.loader_json("load", str(pay), "--gpu", str(index), "--dry-run")
     if rc or not isinstance(data, dict):

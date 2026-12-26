@@ -36,13 +36,10 @@ class NVML:
     @classmethod
     def open(cls) -> "NVML | None":
         root = os.environ.get("SystemRoot", r"C:\Windows")
-        for p in (os.path.join(root, "System32", "nvml.dll"), r"C:\Program Files\NVIDIA Corporation\NVSMI\nvml.dll"):
-            if os.path.exists(p):
-                try:
-                    return cls(ctypes.CDLL(p))
-                except OSError:
-                    return None
-        return None
+        try:
+            return cls(ctypes.CDLL(os.path.join(root, "System32", "nvml.dll")))
+        except OSError:
+            return None
 
     def handle_for_location(self, location: str):
         """NVML handle whose PCI bus:device matches vbios-loader's location such as '01:00.0'."""
@@ -71,8 +68,6 @@ class NVML:
         lo, hi = c_uint(), c_uint()
         cons = self.nv.nvmlDeviceGetPowerManagementLimitConstraints(h, byref(lo), byref(hi)) == 0
         reasons = c_ulonglong()
-        fn = getattr(self.nv, "nvmlDeviceGetCurrentClocksEventReasons", None) or \
-            self.nv.nvmlDeviceGetCurrentClocksThrottleReasons
         mw = lambda v: None if v is None else v / 1000.0
         return {
             "power_w": mw(self._uint("nvmlDeviceGetPowerUsage", h)),
@@ -82,5 +77,5 @@ class NVML:
             "sm_mhz": self._uint("nvmlDeviceGetClockInfo", h, 1),
             "mem_mhz": self._uint("nvmlDeviceGetClockInfo", h, 2),
             "temp_c": self._uint("nvmlDeviceGetTemperature", h, 0),
-            "reasons": reasons.value if fn(h, byref(reasons)) == 0 else None,
+            "reasons": reasons.value if self.nv.nvmlDeviceGetCurrentClocksEventReasons(h, byref(reasons)) == 0 else None,
         }
